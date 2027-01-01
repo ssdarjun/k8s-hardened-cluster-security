@@ -1,0 +1,24 @@
+# Trivy default security scanning configuration
+# Used by scripts/scan-images.sh and CI workflows.
+severity:
+  - HIGH
+  - CRITICAL
+
+exit-code: 1
+format: table
+
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+  skip-dirs:
+    - k8s/pod-security-admission/examples
+
+vulnerability:
+  ignore-unfixed: true
+
+misconfiguration:
+  include-non-failures: false
+
+ignorefile: security/trivy/.trivyignore
