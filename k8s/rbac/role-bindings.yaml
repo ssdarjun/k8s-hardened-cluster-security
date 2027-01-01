@@ -1,0 +1,47 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: my-app-config-reader-binding
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+subjects:
+  - kind: ServiceAccount
+    name: my-app-sa
+    namespace: hardened-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: my-app-config-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backend-secret-reader-binding
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+subjects:
+  - kind: ServiceAccount
+    name: backend-sa
+    namespace: hardened-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backend-secret-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-deployer-binding
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+subjects:
+  - kind: ServiceAccount
+    name: ci-deployer-sa
+    namespace: hardened-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ci-deployer-role

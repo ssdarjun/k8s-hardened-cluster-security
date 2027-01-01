@@ -1,0 +1,45 @@
+# Namespace-scoped Roles adhering to the Principle of Least Privilege.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: my-app-config-reader
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["my-app-config"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backend-secret-reader
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+rules:
+  # Restricted strictly to a single named Secret via resourceNames (no list/watch)
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["backend-runtime-secret"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ci-deployer-role
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "create", "update", "patch"]
