@@ -1,0 +1,26 @@
+# Optional reference template for workloads requiring outbound HTTPS to public endpoints
+# while explicitly blocking RFC1918 private networks and Cloud IMDS (169.254.169.254/32).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-restricted-external-https
+  namespace: hardened-app
+spec:
+  podSelector:
+    matchLabels:
+      allow-external-https: "true"
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

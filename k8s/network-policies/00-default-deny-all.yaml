@@ -1,0 +1,14 @@
+# Default-deny all ingress and egress traffic for every pod in hardened-app.
+# Cross-pod and external traffic is blocked unless explicitly permitted by another NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: hardened-app
+  labels:
+    app.kubernetes.io/part-of: k8s-hardened-cluster-security
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
