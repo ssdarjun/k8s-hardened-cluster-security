@@ -1,0 +1,126 @@
+name: Security & Vulnerability Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly scheduled scan for newly disclosed CVEs
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-config-scan:
+    name: Trivy IaC & Misconfiguration Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy misconfiguration scan (table)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-config: security/trivy/trivy.yaml
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+      - name: Generate Trivy misconfiguration SARIF report
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-config: security/trivy/trivy.yaml
+          severity: HIGH,CRITICAL
+          format: sarif
+          output: trivy-config.sarif
+          exit-code: "0"
+
+      - name: Upload Trivy IaC SARIF results
+        if: always() && hashFiles('trivy-config.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
+
+  trivy-image-scan:
+    name: Trivy Container Image Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - my-app
+          - backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if service Dockerfile exists
+        id: check_dockerfile
+        run: |
+          if [ -f "services/${{ matrix.service }}/Dockerfile" ]; then
+            echo "exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Build container image
+        if: steps.check_dockerfile.outputs.exists == 'true'
+        run: docker build -t "${{ matrix.service }}:latest" "services/${{ matrix.service }}"
+
+      - name: Scan image with Trivy (HIGH, CRITICAL)
+        if: steps.check_dockerfile.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "${{ matrix.service }}:latest"
+          trivy-config: security/trivy/trivy.yaml
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Generate image SARIF report
+        if: always() && steps.check_dockerfile.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "${{ matrix.service }}:latest"
+          trivy-config: security/trivy/trivy.yaml
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: sarif
+          output: "trivy-${{ matrix.service }}.sarif"
+          exit-code: "0"
+
+      - name: Upload image SARIF results
+        if: always() && steps.check_dockerfile.outputs.exists == 'true'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: "trivy-${{ matrix.service }}.sarif"
+          category: "trivy-image-${{ matrix.service }}"
+
+  security-policy-verification:
+    name: Static Security Policy Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run repository security verification scripts
+        run: |
+          shopt -s globstar nullglob
+          for script in **/verify-*.sh; do
+            echo "Running ${script}..."
+            bash "${script}"
+          done

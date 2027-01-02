@@ -1,0 +1,9 @@
+# Audited Trivy Vulnerability / Misconfiguration Ignore File
+#
+# Policy:
+#   - Every entry MUST include a tracking ticket, justification, and expiration date (exp:YYYY-MM-DD).
+#   - Never add permanent ignores for CRITICAL CVEs.
+#
+# Example:
+#   # SEC-1234: False positive in unused stdlib path, tracked for next base image refresh
+#   CVE-2024-00000 exp:2027-06-01
